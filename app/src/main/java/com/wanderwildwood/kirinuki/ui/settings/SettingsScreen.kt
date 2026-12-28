@@ -272,7 +272,7 @@ fun SettingsScreen(
                     onMore = { viewModel.setTextScale((textScale + 0.1f).coerceAtMost(3.0f)) },
                 )
             }
-            item {
+            if (DarkMode.ownSwitch(context)) item {
                 SwitchRow(
                     title = stringResource(R.string.settings_dark),
                     checked = DarkMode.on,
