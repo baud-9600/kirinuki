@@ -43,7 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanderwildwood.kirinuki.ui.ReaderColumn
 import com.wanderwildwood.kirinuki.ui.dropReaderTrail
 import com.mudita.mmd.components.text.TextMMD
-import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
+import com.wanderwildwood.kirinuki.ui.compose.theme.TopAppBarMMD
 import com.wanderwildwood.kirinuki.R
 import com.wanderwildwood.kirinuki.archmodel.TextToDisplay
 import com.wanderwildwood.kirinuki.archmodel.isAudio

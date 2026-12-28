@@ -34,7 +34,7 @@ import com.wanderwildwood.kirinuki.ui.feedFailureWords
 import com.wanderwildwood.kirinuki.ui.pulledWords
 import com.wanderwildwood.kirinuki.ui.rememberPull
 import com.mudita.mmd.components.text.TextMMD
-import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
+import com.wanderwildwood.kirinuki.ui.compose.theme.TopAppBarMMD
 import com.wanderwildwood.kirinuki.R
 import com.wanderwildwood.kirinuki.archmodel.FeedType
 import com.wanderwildwood.kirinuki.db.room.ID_UNSET
