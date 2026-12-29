@@ -173,6 +173,37 @@ class RssLocalSyncKtTest : DIAware {
     }
 
     @Test
+    fun aFeedThatMovedToAnotherFeedsAddressIsStillTakenInAndKeepsItsOwn() =
+        runBlocking {
+            val oldUrl = server.url("/old").toUrl()
+            val newUrl = server.url("/new").toUrl()
+            val twice = insertFeed("imported name", oldUrl, "", isJson = false)
+            val other = insertFeed("", newUrl, cowboyAtom, isJson = false)
+            responses[oldUrl] = MockResponse().setResponseCode(301).setHeader("Location", newUrl.toString())
+
+            rssLocalSync.syncFeeds(feedId = twice)
+
+            val saved = testDb.db.feedDao().getFeed(twice)!!
+            assertNotEquals("the feed was saved, so it has the name it gives itself", "imported name", saved.title)
+            assertEquals(oldUrl.toString(), saved.url.toString())
+            assertEquals(newUrl.toString(), testDb.db.feedDao().getFeed(other)!!.url.toString())
+        }
+
+    @Test
+    fun aFeedThatMovedToAFreeAddressTakesIt() =
+        runBlocking {
+            val oldUrl = server.url("/old").toUrl()
+            val newUrl = server.url("/new").toUrl()
+            val id = insertFeed("imported name", oldUrl, "", isJson = false)
+            responses[newUrl] = MockResponse().setHeader("Content-Type", "application/xml").setBody(cowboyAtom)
+            responses[oldUrl] = MockResponse().setResponseCode(301).setHeader("Location", newUrl.toString())
+
+            rssLocalSync.syncFeeds(feedId = id)
+
+            assertEquals(newUrl.toString(), testDb.db.feedDao().getFeed(id)!!.url.toString())
+        }
+
+    @Test
     fun syncCowboyJsonWorks() =
         runBlocking {
             val cowboyJsonId =
