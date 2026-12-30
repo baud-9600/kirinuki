@@ -38,6 +38,7 @@ import org.kodein.di.instance
 import java.net.URL
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Date
@@ -424,14 +425,23 @@ private fun PreviewItem.toFeedListItem(context: Context) =
         wordCount = bestWordCount,
     )
 
+/**
+ * The time for an article of today, the date for an older one. A feed that gives only a day
+ * ([isDayOnly]) is shown on that day, and never with a time it did not state.
+ */
 internal fun ZonedDateTime?.formatForFeed(
     context: Context,
     zoneId: ZoneId = ZoneId.systemDefault(),
     today: LocalDate = LocalDate.now(zoneId),
 ): String =
     this?.let { publicationDate ->
+        if (publicationDate.isDayOnly()) {
+            // Midday on its day, so no zone or summer time moves it to a neighbouring one.
+            val noon = publicationDate.feedDay(zoneId).atStartOfDay(zoneId).plusHours(12).toInstant()
+            return@let DateFormat.getMediumDateFormat(context).apply { timeZone = TimeZone.getTimeZone(zoneId) }.format(Date.from(noon))
+        }
         val formatter =
-            if (publicationDate.withZoneSameInstant(zoneId).toLocalDate() >= today) {
+            if (publicationDate.feedDay(zoneId) >= today) {
                 DateFormat.getTimeFormat(context)
             } else {
                 DateFormat.getMediumDateFormat(context)
@@ -439,3 +449,18 @@ internal fun ZonedDateTime?.formatForFeed(
         formatter.timeZone = TimeZone.getTimeZone(zoneId)
         formatter.format(Date.from(publicationDate.toInstant()))
     } ?: ""
+
+/**
+ * True when the feed gave a day and no time: exactly midnight, to the nanosecond, in the feed's
+ * own zone. Feeds that date by day alone (matklad's, many static-site blogs) come through as
+ * "2026-05-12T00:00Z"; a story really posted at the stroke of midnight loses nothing by being
+ * shown on its day.
+ */
+internal fun ZonedDateTime.isDayOnly(): Boolean = toLocalTime() == LocalTime.MIDNIGHT
+
+/**
+ * The day an article belongs to on this phone's calendar. A day-only date is that day wherever
+ * the phone is: moved to New York, midnight UTC on 12 May would be the evening of the 11th.
+ */
+internal fun ZonedDateTime.feedDay(zoneId: ZoneId): LocalDate =
+    if (isDayOnly()) toLocalDate() else withZoneSameInstant(zoneId).toLocalDate()
