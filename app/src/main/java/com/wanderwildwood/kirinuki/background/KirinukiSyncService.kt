@@ -9,6 +9,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.wanderwildwood.kirinuki.archmodel.Repository
 import com.wanderwildwood.kirinuki.db.room.ID_UNSET
 import com.wanderwildwood.kirinuki.model.RssLocalSync
+import com.wanderwildwood.kirinuki.model.notify
 import com.wanderwildwood.kirinuki.ui.ARG_FEED_ID
 import com.wanderwildwood.kirinuki.ui.ARG_FEED_TAG
 import com.wanderwildwood.kirinuki.util.logDebug
@@ -88,11 +89,23 @@ class KirinukiSyncService : Service(), DIAware {
                 } catch (e: Exception) {
                     Log.e(LOG_TAG, "Sync service failure", e)
                 }
+                // The articles fetched for feeds that notify, as the job path always did.
+                try {
+                    notify(applicationContext)
+                } catch (e: Exception) {
+                    Log.e(LOG_TAG, "Notifications after sync failed", e)
+                }
                 // What was asked meanwhile runs here, in this service while it is still in the
                 // foreground: starting the service again from the background is what Android refuses.
                 val next = RssSyncRequests.finished() ?: break
                 // A service being stopped (its time used up, or Android ending it) takes on nothing more.
                 if (!isActive) break
+                // The pass that ended may have been let onto mobile data; this one may not be, so it
+                // waits as a job for wifi, as an ask made with nothing running does.
+                if (mustWaitForWifi(di, next)) {
+                    requestRssSync(di, next)
+                    break
+                }
                 if (!RssSyncRequests.claim(next, System.currentTimeMillis())) break
                 pass = next
                 minAge = 5
